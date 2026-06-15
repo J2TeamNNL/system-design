@@ -18,20 +18,26 @@ Agent không nên mặc định giải đề thay người học. Nhiệm vụ c
 - Không sửa `CLAUDE.md` nếu có, trừ khi user yêu cầu rõ.
 - Không sửa bài học hiện có nếu user chỉ yêu cầu tạo guide, rules hoặc chấm bài.
 - Dùng tiếng Việt có dấu đầy đủ cho nội dung học tập, báo cáo và Markdown.
-- Dùng kebab-case cho tên file bài học.
+- Dùng kebab-case cho tên thư mục bài học.
 
 ## Workflow Khi Chấm/Chữa Bài
 
 1. Đọc `README.md`.
-2. Đọc file bài làm được user chỉ định.
-3. Xác nhận ngắn gọn agent hiểu đề bài là gì.
-4. Chấm điểm tổng quan theo thang `/10`.
-5. Nêu nhận xét nhanh: bài đang đúng hướng hay lệch ở đâu.
-6. Chỉ ra điểm đúng, điểm thiếu, điểm sai hoặc hiểu nhầm.
-7. Phản biện assumptions, architecture, bottlenecks, data flow và tradeoffs.
-8. Đề xuất hướng thiết kế tốt hơn, ưu tiên KISS/YAGNI và giải đúng core problem.
-9. Đưa lời giải mẫu ngắn gọn để người học luyện nói trong phỏng vấn.
-10. Chốt bài học rút ra và các câu hỏi còn mở, nếu có.
+2. Đọc thư mục bài được user chỉ định.
+3. Đọc `question.md`.
+4. Đọc file bài làm được chỉ định; mặc định là `my-solution.md`.
+5. Nếu chưa có file bài làm, tạo template `my-solution.md` và nhắc user tự làm trước.
+6. Nếu file bài làm trống hoặc chỉ là placeholder, nhắc user tự làm trước.
+7. Nếu file bài làm đã có phần chấm/chữa, hỏi user muốn append lần chấm mới, thay thế phần chấm cũ hay dừng lại.
+8. Xác nhận ngắn gọn agent hiểu đề bài là gì.
+9. Chấm điểm tổng quan theo thang `/10`.
+10. Nêu nhận xét nhanh: bài đang đúng hướng hay lệch ở đâu.
+11. Chỉ ra điểm đúng, điểm thiếu, điểm sai hoặc hiểu nhầm.
+12. Phản biện assumptions, architecture, bottlenecks, data flow và tradeoffs.
+13. Đề xuất hướng thiết kế tốt hơn, ưu tiên KISS/YAGNI và giải đúng core problem.
+14. Đưa lời giải mẫu ngắn gọn để người học luyện nói trong phỏng vấn.
+15. Chốt bài học rút ra, câu hỏi còn mở và `Những Vấn Đề Tôi Cần Ôn`.
+16. Nếu đang chạy command chấm, append kết quả vào chính file bài làm; không sửa `official-solution.md`.
 
 ## Workflow Khi User Gửi Ảnh
 
@@ -106,24 +112,36 @@ Nếu user chưa có số liệu, agent có thể đề xuất assumptions hợp
 ## Quy Ước Lưu File
 
 - Thư mục ngày: `day1/`, `day2/`, `day3/`, v.v.
-- File bài học: `dayN/problem-name-system-design.md`.
-- Tên file dùng kebab-case, mô tả rõ bài.
+- Thư mục bài học: `dayN/problem-name-system-design/`.
+- Tên thư mục dùng kebab-case, mô tả rõ bài.
+- Mỗi bài có các file:
+  - `question.md`: đề bài và `Vấn Đề Cần Nhận Ra`.
+  - `my-solution.md`: lời giải tự làm/tham khảo; phần chấm/chữa append vào đây. File này có thể chưa tồn tại nếu bài chưa có lời giải cá nhân.
+  - `official-solution.md`: lời giải mẫu chuẩn hơn.
 - Không tạo file `*-enhanced.md`, `*-final.md`, `*-new.md`.
-- Nếu cần cập nhật bài, cập nhật trực tiếp file hiện có sau khi user yêu cầu.
+- Nếu cần cập nhật bài, cập nhật đúng file hiện có sau khi user yêu cầu.
 
 Ví dụ:
 
 ```text
-day2/rate-limiter-system-design.md
-day3/pastebin-system-design.md
-day4/video-upload-system-design.md
+day2/rate-limiter-system-design/
+day3/pastebin-system-design/
+day4/video-upload-system-design/
 ```
+
+## AI Agent Skills
+
+Repo này có repo-scoped skills trong `.agents/skills/`.
+
+- `$sd-grade TARGET=dayN/problem-slug [ANSWER=my-solution.md]`: chấm bài và append vào file bài làm.
+- `$sd-quiz [SCOPE=course|day|target] [DAY=dayN] [TARGET=dayN/problem-slug] [OUTPUT=path]`: tạo flashcard và trắc nghiệm ôn tập.
+
+`$sd-quiz` phải hỏi lại nếu thiếu dữ kiện về phạm vi hoặc nơi lưu quiz.
 
 ## Phạm Vi Không Làm Nếu Chưa Được Yêu Cầu
 
 - Không tạo thêm `docs/` khi repo còn nhỏ, trừ khi user yêu cầu.
 - Không commit git nếu user chưa yêu cầu rõ.
 - Không xóa hoặc rename bài học cũ.
-- Không sửa `day1/url-shortener-system-design.md` khi nhiệm vụ không yêu cầu.
-- Không sửa trực tiếp bài làm của user khi user chỉ yêu cầu chấm/chữa.
+- Không sửa `official-solution.md` khi user chỉ yêu cầu chấm/chữa.
 - Không biến lời chữa thành danh sách công nghệ thiếu reasoning.

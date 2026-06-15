@@ -1,15 +1,9 @@
-# Đề:
-
-Nếu user upload 1 video nặng 10GB vào hệ thống, BE của bạn xử lý sao để không bị sập server?
-Sau đó 1000 user cùng mở video đó. BE của bạn xử lý sao để không bị sập server?
-Nếu chỉ upload 1 file hình để làm avatar thì công việc khá nhẹ. Nếu nâng độ khó lên đó là 1 file video (mp4) khá nặng thì sao. Quả thật lúc này là 1 bài toán căng não đối với một lập trình viên. Theo bạn, đâu là cách xử lý nhanh và hiệu quả nhất?
-
-# Lời giải:
+# Lời Giải Của Tôi
 
 - upload dần lên S3 Amazon
 - khi mở video đó thì truyền dạng stream về thay vì toàn bộ. cách làm tương tự IDM. param start=xxx&end=yyy. ở giao diện sẽ nối lại với nhau sau. thế sẽ hoàn toàn hỗ trợ được tải tiếp file. video hay file ở trên google drive là dạng peer - to - peer. vì tôi từng thấy 1 người trong mạng LAN tải được file rồi những người kia load file đó rất nhanh, nhưng khi thay đổi file origin thì bị cache lại file cũ. phải mở ẩn danh để load file mới. nên tôi nghĩ có thể tham khảo cách đó
 
-## Chấm Và Chữa
+## Chấm Và Chữa - 2026-06-15
 
 ### Điểm Tổng Quan
 
@@ -84,3 +78,13 @@ Khi 1000 user cùng xem, backend không stream video trực tiếp. Backend ch�
 - Range request là nền tảng đúng, nhưng với video production nên nghĩ thêm adaptive bitrate streaming.
 - Cache nhanh là tốt, nhưng phải có cache-control, versioning và invalidation để tránh phục vụ file cũ.
 
+## Những Vấn Đề Tôi Cần Ôn
+
+| Vấn đề | Dấu hiệu trong đề | Câu cần nhớ |
+| --- | --- | --- |
+| Backend proxy file lớn | Upload video 10GB | Backend chỉ cấp quyền và metadata, bytes lớn đi trực tiếp client -> object storage. |
+| Direct multipart upload | File rất lớn, upload có thể fail giữa chừng | Dùng pre-signed URL, multipart upload, retry/resume từng part. |
+| Video playback nhiều user | 1000 user cùng mở video | Playback đi qua CDN, backend chỉ authorize và trả signed playback URL. |
+| Adaptive streaming | Video mp4 lớn, network người xem khác nhau | Production video nên dùng HLS/DASH segments nhiều bitrate. |
+| Cache stale | Origin đổi nhưng client vẫn thấy file cũ | Dùng cache-control, versioned object key và invalidation policy. |
+| Security/abuse | Upload file lớn, quyền xem video | Thêm auth, quota, rate limit, malware scan, signed URL hết hạn. |

@@ -15,14 +15,17 @@ Mục tiêu không phải là để AI giải thay. Mục tiêu là rèn tư duy
 
 ## Workflow Học Mỗi Ngày
 
-1. Người học tự ghi đề bài và lời giải vào file Markdown.
-2. AI đọc bài và xác nhận lại cách hiểu đề.
-3. AI chấm điểm theo thang `/10`.
-4. AI chỉ ra điểm mạnh, điểm yếu, phần thiếu và phần sai.
-5. AI phản biện assumptions, data flow, bottlenecks và tradeoffs.
-6. AI đề xuất hướng thiết kế tốt hơn, ưu tiên đơn giản và đúng bản chất.
-7. AI đưa lời giải mẫu ngắn gọn để luyện nói trong phỏng vấn.
-8. AI chốt các bài học cần nhớ cho lần sau.
+1. Người học tạo thư mục bài trong `dayN/problem-slug/`.
+2. Người học ghi đề vào `question.md`.
+3. Người học tự viết lời giải vào `my-solution.md` trước khi xem lời giải mẫu.
+4. AI đọc bài và xác nhận lại cách hiểu đề.
+5. AI chấm điểm theo thang `/10` và append kết quả vào chính `my-solution.md`.
+6. AI chỉ ra điểm mạnh, điểm yếu, phần thiếu và phần sai.
+7. AI phản biện assumptions, data flow, bottlenecks và tradeoffs.
+8. AI đề xuất hướng thiết kế tốt hơn, ưu tiên đơn giản và đúng bản chất.
+9. AI chốt những vấn đề cần ôn ngay trong file bài làm.
+10. Người học đọc `official-solution.md` để tham khảo lời giải mẫu chuẩn hơn.
+11. Khi cần ôn lại, dùng quiz theo bài, theo ngày hoặc toàn khoá học.
 
 Nguyên tắc quan trọng: AI phải chấm lời giải hiện có trước khi đưa lời giải mẫu. Không nhảy thẳng vào đáp án hoàn chỉnh.
 
@@ -45,39 +48,67 @@ Workflow ảnh chỉ là phụ trợ. Trọng tâm repo vẫn là tự làm rồ
 .
 ├── README.md
 ├── AGENTS.md
+├── .agents/
+│   └── skills/
+│       ├── sd-grade/
+│       │   └── SKILL.md
+│       └── sd-quiz/
+│           └── SKILL.md
 ├── day1/
-│   ├── upload.md
-│   └── url-shortener-system-design.md
+│   ├── video-upload/
+│   │   ├── question.md
+│   │   ├── my-solution.md
+│   │   └── official-solution.md
+│   └── url-shortener-system-design/
+│       ├── question.md
+│       └── official-solution.md
 ├── day2/
-│   └── problem-name-system-design.md
+│   └── scheduling-assignment/
+│       ├── question.md
+│       └── official-solution.md
 └── dayN/
-    └── problem-name-system-design.md
+    └── problem-name/
+        ├── question.md
+        ├── my-solution.md
+        └── official-solution.md
 ```
 
 Mỗi bài học dùng kebab-case và lưu theo mẫu:
 
 ```text
-dayN/problem-name-system-design.md
+dayN/problem-name/
 ```
 
 Ví dụ:
 
 ```text
-day2/rate-limiter-system-design.md
-day3/news-feed-system-design.md
-day4/video-upload-system-design.md
+day2/rate-limiter-system-design/
+day3/news-feed-system-design/
+day4/video-upload-system-design/
 ```
 
-## Format Gợi Ý Cho Bài Tự Làm
+## Format Gợi Ý Cho Một Bài
 
-File bài tự làm có thể ngắn, nhưng nên có ít nhất đề bài và lời giải:
+Mỗi thư mục bài có các file sau. `my-solution.md` có thể chưa tồn tại nếu bài đó chỉ mới có đề và lời giải mẫu.
+
+### `question.md`
 
 ```markdown
 # Problem Name
 
 ## Đề
 
-## Lời Giải Của Tôi
+## Vấn Đề Cần Nhận Ra
+
+- ...
+```
+
+`Vấn Đề Cần Nhận Ra` không phải đáp án. Đây là gợi ý pattern từ đề: scale, bottleneck, consistency, failure mode, abuse/security hoặc tradeoff chính.
+
+### `my-solution.md`
+
+```markdown
+# Lời Giải Của Tôi
 
 ## Assumptions
 
@@ -88,7 +119,25 @@ File bài tự làm có thể ngắn, nhưng nên có ít nhất đề bài và 
 ## Câu Hỏi Còn Lăn Tăn
 ```
 
-Không bắt buộc viết hoàn hảo ngay từ đầu. Bài càng thật, feedback càng có ích.
+Đây là bài làm thật hoặc bài tham khảo của người học. Khi chạy `$sd-grade`, phần chấm/chữa và `Những Vấn Đề Tôi Cần Ôn` sẽ được append vào chính file này.
+
+Nếu bạn pull repo về để tự luyện, hãy viết đè `my-solution.md` trong máy/fork của bạn rồi chạy command chấm. Không gửi bài làm cá nhân của bạn lên upstream trừ khi bạn cố ý muốn chia sẻ.
+
+### `official-solution.md`
+
+File này là lời giải mẫu chuẩn hơn để tham khảo sau khi đã tự làm và chấm bài.
+
+```markdown
+# Lời Giải Mẫu
+
+## Cách Hiểu Đề
+
+## Thiết Kế Ngắn Gọn
+
+## Tradeoffs
+
+## Câu Trả Lời Phỏng Vấn 3-5 Phút
+```
 
 ## Format Chấm Bài Chuẩn
 
@@ -113,6 +162,27 @@ Khi chữa một bài, AI nên trả lời theo cấu trúc:
 ```
 
 Chấm nghiêm nhưng phải giúp người học biết sửa gì ngay.
+
+## AI Agent Skills
+
+Repo có 2 skill trong `.agents/skills/`:
+
+- `$sd-grade`: chấm một bài và append kết quả vào `my-solution.md` hoặc file answer được chỉ định.
+- `$sd-quiz`: tạo flashcard và trắc nghiệm để ôn theo bài, theo ngày hoặc toàn khoá học.
+
+Codex sẽ tự scan repo-scoped skills khi mở repo. Nếu skill mới chưa xuất hiện ngay, hãy mở chat mới hoặc restart Codex.
+
+Ví dụ dùng command:
+
+```text
+$sd-grade TARGET=day1/video-upload
+$sd-grade TARGET=day1/video-upload ANSWER=my-solution.md
+$sd-quiz TARGET=day1/video-upload
+$sd-quiz DAY=day1
+$sd-quiz SCOPE=course OUTPUT=quizzes/course-quiz.md
+```
+
+Nếu `$sd-grade` thấy file bài làm đã có phần chấm/chữa, skill phải hỏi lại trước khi append hoặc thay thế. Nếu `$sd-quiz` chưa đủ dữ kiện về phạm vi hoặc nơi lưu quiz, skill phải hỏi lại trước khi viết file.
 
 ## Rubric Chấm Bài
 
@@ -173,6 +243,8 @@ Sau Day 14, có thể lặp lại chủ đề cũ với constraints khó hơn: t
 - Viết tiếng Việt có dấu đầy đủ.
 - Dùng thuật ngữ tiếng Anh khi đó là thuật ngữ chuẩn trong system design.
 - Không sửa `CLAUDE.md` nếu có, trừ khi người dùng yêu cầu rõ.
-- Không sửa bài học cũ nếu nhiệm vụ chỉ yêu cầu tạo guide hoặc rules.
+- Không sửa `official-solution.md` nếu nhiệm vụ chỉ yêu cầu chấm/chữa.
+- Khi chấm bài, append vào file bài làm, mặc định là `my-solution.md`.
+- Không dùng `keywords.md` riêng. Keyword/pattern từ đề nằm trong `question.md`; vấn đề cần ôn sau chấm nằm trong file bài làm.
 - Không commit git nếu người dùng chưa yêu cầu rõ.
 - Ưu tiên feedback có reasoning, tradeoff và hành động sửa cụ thể hơn là liệt kê công nghệ.
