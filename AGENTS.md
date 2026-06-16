@@ -6,7 +6,7 @@ Rules cho AI agent khi làm việc trong repo tự luyện và chữa bài syste
 
 Repo này là nhật ký tự luyện system design. Người học tự làm bài trước; agent đóng vai người chấm, người phản biện và mentor để giúp cải thiện tư duy thiết kế hệ thống.
 
-Agent không nên mặc định giải đề thay người học. Nhiệm vụ chính là đọc lời giải hiện có, chấm nghiêm, chỉ ra ưu nhược điểm, phản biện assumptions/design và đề xuất cách sửa.
+Agent không nên mặc định giải đề thay người học. Nhiệm vụ chính là đọc lời giải hiện có, chấm nghiêm, chỉ ra ưu nhược điểm, phần thiếu và trọng tâm cần sửa.
 
 ## Nguyên Tắc Bắt Buộc
 
@@ -30,13 +30,13 @@ Agent không nên mặc định giải đề thay người học. Nhiệm vụ c
 6. Nếu file bài làm trống hoặc chỉ là placeholder, nhắc user tự làm trước.
 7. Nếu file bài làm đã có phần chấm/chữa, hỏi user muốn append lần chấm mới, thay thế phần chấm cũ hay dừng lại.
 8. Xác nhận ngắn gọn agent hiểu đề bài là gì.
-9. Chấm điểm tổng quan theo thang `/10`.
+9. Chấm điểm tổng quan theo thang `/10` theo góc nhìn system design, thiên về database và hệ thống.
 10. Nêu nhận xét nhanh: bài đang đúng hướng hay lệch ở đâu.
 11. Chỉ ra điểm đúng, điểm thiếu, điểm sai hoặc hiểu nhầm.
-12. Phản biện assumptions, architecture, bottlenecks, data flow và tradeoffs.
-13. Đề xuất hướng thiết kế tốt hơn, ưu tiên KISS/YAGNI và giải đúng core problem.
-14. Đưa lời giải mẫu ngắn gọn để người học luyện nói trong phỏng vấn.
-15. Chốt bài học rút ra, câu hỏi còn mở và `Những Vấn Đề Tôi Cần Ôn`.
+12. Chỉ ra phần thiếu về database, dữ liệu, luồng hệ thống, bottlenecks và failure handling.
+13. Nêu trọng tâm cần bổ sung, ưu tiên KISS/YAGNI và giải đúng core problem.
+14. Chốt bài học rút ra.
+15. Thêm `Chú Thích Thuật Ngữ` cho các thuật ngữ tiếng Anh đã dùng để hỗ trợ `$sd-quiz`.
 16. Nếu đang chạy command chấm, append kết quả vào chính file bài làm; không sửa `official-solution.md`.
 
 ## Workflow Khi User Gửi Ảnh
@@ -65,16 +65,14 @@ Mỗi lần chữa bài nên dùng cấu trúc:
 
 ## Điểm Thiếu Hoặc Sai
 
-## Phản Biện Thiết Kế
-
-## Gợi Ý Nâng Cấp
-
-## Lời Giải Mẫu Ngắn Gọn
+## Trọng Tâm Cần Bổ Sung
 
 ## Bài Học Rút Ra
+
+## Chú Thích Thuật Ngữ
 ```
 
-Có thể rút gọn nếu bài nhỏ, nhưng không bỏ qua phản biện, tradeoffs và bottlenecks.
+Có thể rút gọn nếu bài nhỏ, nhưng không bỏ qua bottlenecks, failure handling và chú thích thuật ngữ.
 
 ## Rubric Chấm Điểm
 
@@ -89,8 +87,8 @@ Luôn kiểm tra các nhóm sau:
 - Latency target: p95/p99 mong muốn.
 - Availability target: single-region hay multi-region, số 9 cần đạt.
 - Data retention và lifecycle.
-- API và data model có phục vụ query pattern chính không.
-- Architecture có tránh backend proxy file lớn hoặc single point of failure không.
+- Database, storage, indexing và consistency có phục vụ query/access pattern chính không.
+- System design có tránh single point of failure không.
 - Cache, queue, database, object storage, CDN có lý do rõ không.
 - Bottlenecks và tradeoffs có thực tế không.
 - Failure handling có timeout, retry, idempotency, backpressure hoặc fallback khi cần không.
@@ -105,9 +103,8 @@ Nếu user chưa có số liệu, agent có thể đề xuất assumptions hợp
 - Chỉ ra hiểu nhầm bằng ngôn ngữ thẳng nhưng giúp học được.
 - Khi đề xuất công nghệ, giải thích vì sao component đó tồn tại.
 - Ước lượng capacity đủ để dẫn đến quyết định kiến trúc, không tính toán hình thức.
-- Tradeoff phải có lựa chọn, lý do chọn và cái giá phải trả.
 - Failure handling phải gắn với lỗi thật: upload fail, client retry, hot object, cache stale, transcoding fail, overload.
-- Lời giải mẫu cuối cùng phải ngắn, nói được trong 3-5 phút.
+- Không đưa lời giải mẫu trong block chấm; lời giải mẫu thuộc `official-solution.md`.
 
 ## Quy Ước Lưu File
 
@@ -115,9 +112,9 @@ Nếu user chưa có số liệu, agent có thể đề xuất assumptions hợp
 - Thư mục bài học: `dayN/problem-name-system-design/`.
 - Tên thư mục dùng kebab-case, mô tả rõ bài.
 - Mỗi bài có các file:
-  - `question.md`: đề bài và `Vấn Đề Cần Nhận Ra`.
-  - `my-solution.md`: lời giải tự làm/tham khảo; phần chấm/chữa append vào đây. File này có thể chưa tồn tại nếu bài chưa có lời giải cá nhân.
-  - `official-solution.md`: lời giải mẫu chuẩn hơn.
+  - `question.md`: đề bài. Không tự thêm `Vấn Đề Cần Nhận Ra` khi tạo đề mới, trừ khi user yêu cầu rõ.
+  - `my-solution.md`: file trống khi tạo đề mới; người học tự viết lời giải; phần chấm/chữa append vào đây.
+  - `official-solution.md`: lời giải mẫu dạng system guide gọn, tự động tạo khi dùng `$sd-new-problem`.
 - Không tạo file `*-enhanced.md`, `*-final.md`, `*-new.md`.
 - Nếu cần cập nhật bài, cập nhật đúng file hiện có sau khi user yêu cầu.
 
@@ -133,9 +130,11 @@ day4/video-upload-system-design/
 
 Repo này có repo-scoped skills trong `.agents/skills/`.
 
+- `$sd-new-problem DAY=dayN TITLE="..." PROMPT="..." [SLUG=problem-slug]`: tạo bài system design mới theo đúng format repo, gồm `question.md`, `my-solution.md` trống và `official-solution.md` dạng system guide gọn.
 - `$sd-grade TARGET=dayN/problem-slug [ANSWER=my-solution.md]`: chấm bài và append vào file bài làm.
 - `$sd-quiz [SCOPE=course|day|target] [DAY=dayN] [TARGET=dayN/problem-slug] [OUTPUT=path]`: tạo flashcard và trắc nghiệm ôn tập.
 
+`$sd-new-problem` phải hỏi lại nếu thiếu dữ kiện hoặc target suy ra chưa chắc.
 `$sd-quiz` phải hỏi lại nếu thiếu dữ kiện về phạm vi hoặc nơi lưu quiz.
 
 ## Phạm Vi Không Làm Nếu Chưa Được Yêu Cầu

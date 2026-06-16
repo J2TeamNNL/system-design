@@ -2,58 +2,63 @@
 
 ## Cách Hiểu Đề
 
-Bài này không phải chỉ hỏi "lưu video ở đâu", mà hỏi làm sao để backend không sập khi:
+Bài này hỏi cách xử lý file video rất lớn và lượt xem đồng thời mà không để máy chủ ứng dụng gánh toàn bộ dữ liệu video.
 
-- Một user upload file rất lớn, ví dụ 10GB.
-- Nhiều user cùng xem một video hot.
+Điểm cốt lõi là tách đường đi của dữ liệu lớn khỏi phần xử lý nghiệp vụ. Hệ thống vẫn cần kiểm soát quyền, trạng thái và metadata, nhưng bytes của video nên đi qua storage/CDN thay vì đi xuyên qua backend.
 
-Trọng tâm là không để backend gánh bytes lớn, tách upload/playback khỏi business API, và dùng storage/CDN đúng vai trò.
+## Mục Tiêu Hệ Thống
 
-## Thiết Kế Ngắn Gọn
+- Tải lên video lớn mà không làm backend nghẽn băng thông, memory hoặc connection.
+- Cho phép retry/resume khi upload lỗi giữa chừng.
+- Phục vụ nhiều người xem cùng lúc mà backend không phải stream video trực tiếp.
+- Theo dõi trạng thái xử lý video: đang upload, đang xử lý, sẵn sàng xem hoặc lỗi.
+- Kiểm soát quyền truy cập, quota, file độc hại và chi phí lưu trữ/băng thông.
 
-### Upload
+## Thiết Kế Hệ Thống
 
-1. Client gọi backend tạo upload session.
-2. Backend kiểm tra auth, quota, loại file, kích thước tối đa và tạo record `video` trạng thái `uploading`.
-3. Backend trả pre-signed URLs cho multipart upload.
-4. Client upload từng part trực tiếp lên object storage.
-5. Client gọi complete upload; backend verify với object storage và chuyển trạng thái sang `uploaded`.
-6. Backend enqueue job để worker scan virus, tạo thumbnail, transcode và cắt HLS/DASH segments.
-7. Worker lưu output vào object storage với versioned object key.
+Thiết kế nên tách thành ba phần: control plane, storage plane và delivery plane.
 
-### Playback
+- Control plane xử lý xác thực, quota, trạng thái video, quyền xem và orchestration.
+- Storage plane lưu file gốc, thumbnail, manifest và các segment đã xử lý.
+- Delivery plane phục vụ playback qua CDN để giảm tải origin và backend.
 
-1. User mở video, client gọi backend lấy playback info.
-2. Backend kiểm tra quyền xem và trả signed CDN URL hoặc playback token.
-3. Player tải manifest và segments từ CDN.
-4. CDN cache hot segments; object storage chỉ là origin.
-5. Backend không stream video trực tiếp cho từng user.
+Sau khi upload xong, hệ thống xử lý video bất đồng bộ: scan file, tạo thumbnail, transcode và cắt video thành các segment phù hợp cho streaming. Người dùng chỉ xem được khi video ở trạng thái sẵn sàng.
 
-## Thành Phần Chính
+## Dữ Liệu Và Lưu Trữ
 
-- API service: auth, quota, upload session, metadata, playback authorization.
-- Object storage: lưu original video, thumbnails, manifests, segments.
-- Queue + worker: xử lý async scan/transcode/thumbnail.
-- CDN: serve playback traffic, cache hot content.
-- Database: lưu metadata, status, owner, object key, duration, encoding status.
-- Monitoring: upload failure, transcode failure, CDN hit ratio, origin load, storage cost.
+Hệ thống cần lưu metadata của video, trạng thái xử lý, owner, object key, thời lượng, kích thước, quyền xem và thông tin phiên upload. File gốc và output sau xử lý nên nằm trong object storage.
 
-## Failure Handling
+Với video hot, CDN cache các segment phổ biến để phần lớn request xem video không chạm backend và ít chạm origin. Object key nên có version hoặc naming ổn định để tránh cache stale khi video được thay đổi.
 
-- Retry/resume từng part upload.
-- Timeout và cleanup multipart upload dang dở.
-- Idempotent complete upload để client retry an toàn.
-- Retry job transcode có giới hạn và trạng thái failed rõ ràng.
-- Fallback khi video chưa transcode xong: báo `processing`, không trả URL lỗi.
+## Luồng Chính
 
-## Tradeoffs
+1. Người dùng yêu cầu tạo phiên upload.
+2. Hệ thống kiểm tra quyền, quota, loại file và tạo trạng thái `uploading`.
+3. Client upload từng phần trực tiếp lên object storage.
+4. Khi upload hoàn tất, hệ thống xác nhận file và chuyển sang trạng thái `processing`.
+5. Worker xử lý video bất đồng bộ rồi ghi output vào object storage.
+6. Khi người xem mở video, hệ thống kiểm tra quyền và trả thông tin playback.
+7. Player tải nội dung video từ CDN.
 
-- Direct upload phức tạp hơn backend proxy, nhưng giảm bandwidth, memory, timeout và connection pressure trên backend.
-- HLS/DASH mất thêm chi phí storage/transcoding, nhưng playback tốt hơn cho nhiều thiết bị và mạng yếu.
-- CDN cache làm giảm tải origin, nhưng cần cache-control/versioning để tránh stale content.
+## Bottlenecks Và Failure Handling
 
-## Câu Trả Lời Phỏng Vấn 3-5 Phút
+- Backend nhận file trực tiếp sẽ nghẽn bandwidth và connection; tránh bằng direct multipart upload.
+- Upload lỗi giữa chừng cần retry/resume từng part và cleanup phiên upload dang dở.
+- Worker xử lý video có thể fail; cần retry có giới hạn và trạng thái lỗi rõ ràng.
+- Video hot có thể làm origin quá tải; CDN cần cache-control và monitoring hit ratio.
+- Nếu video chưa xử lý xong, client nên thấy trạng thái `processing` thay vì URL lỗi.
+- Signed URL/token cần có thời hạn để giảm rủi ro chia sẻ trái phép.
 
-Với video 10GB, tôi không để backend nhận và proxy toàn bộ file. Backend chỉ tạo upload session, kiểm tra auth/quota/file type rồi trả pre-signed URLs để client multipart upload trực tiếp lên object storage. Client có thể retry/resume từng part nếu lỗi. Sau khi upload hoàn tất, backend lưu metadata và enqueue job để worker scan, tạo thumbnail, transcode, cắt HLS/DASH segments nhiều bitrate.
+## Chú Thích Thuật Ngữ
 
-Khi 1000 user cùng xem, backend cũng không stream video. Backend chỉ authorize và trả signed CDN URL hoặc playback token. Player tải manifest và segment từ CDN, origin là object storage. CDN cache hot segments nên phần lớn traffic không chạm backend và giảm tải origin. Tôi sẽ bổ sung rate limit, quota, signed URL hết hạn, cleanup upload dang dở, idempotent complete upload, retry job và monitoring cho CDN hit ratio, upload/transcode failure.
+- `backend`: phần hệ thống xử lý phía máy chủ.
+- `control plane`: phần điều phối nghiệp vụ và quyền truy cập.
+- `object storage`: hệ thống lưu file dạng object.
+- `CDN`: mạng phân phối nội dung gần người dùng.
+- `origin`: nguồn dữ liệu gốc phía sau CDN.
+- `multipart upload`: upload file lớn theo nhiều phần.
+- `retry/resume`: thử lại hoặc tiếp tục từ phần đã upload.
+- `transcode`: chuyển video sang định dạng/chất lượng phù hợp.
+- `segment`: đoạn nhỏ của video dùng khi streaming.
+- `cache-control`: cấu hình cách cache nội dung.
+- `signed URL`: URL có chữ ký và thời hạn truy cập.

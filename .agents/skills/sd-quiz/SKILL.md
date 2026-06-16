@@ -1,6 +1,6 @@
 ---
 name: sd-quiz
-description: Tạo quiz ôn system design dạng flashcard và trắc nghiệm từ question, my-solution, official-solution trong repo này. Dùng khi user muốn ôn theo bài, theo day hoặc toàn khoá học.
+description: Tạo quiz ôn system design dạng flashcard và trắc nghiệm từ question, my-solution và official-solution trong repo này. Dùng khi user muốn ôn theo bài, theo day hoặc toàn khoá học, ưu tiên glossary và bài chấm.
 argument-hint: "[SCOPE=course|day|target] [DAY=dayN] [TARGET=dayN/problem-slug] [OUTPUT=path]"
 ---
 
@@ -49,11 +49,13 @@ Nếu output file đã tồn tại, hỏi user muốn append, thay thế, hay d�
 
 Đọc các file có tồn tại:
 
-- `question.md`: lấy đề và `## Vấn Đề Cần Nhận Ra`.
-- `my-solution.md`: lấy lỗi, bài chấm, `## Những Vấn Đề Tôi Cần Ôn`.
-- `official-solution.md`: lấy lời giải chuẩn, tradeoff và failure handling.
+Ưu tiên nguồn theo thứ tự:
 
-Không cần quiz phải giống đề bài cũ. Được phép suy ra câu hỏi sâu hơn từ keywords/patterns, lỗi thường gặp, tradeoffs và failure modes.
+1. `question.md`: lấy đề và `## Chú thích thuật ngữ` nếu có.
+2. `my-solution.md`: lấy lỗi, bài chấm, `### Trọng Tâm Cần Bổ Sung`, `### Bài Học Rút Ra`, `### Chú Thích Thuật Ngữ`.
+3. `official-solution.md`: chỉ dùng làm nguồn phụ cho khái niệm hệ thống, bottlenecks và failure modes.
+
+Không cần quiz phải giống đề bài cũ. Ưu tiên tạo flashcard/trắc nghiệm từ thuật ngữ tiếng Anh đã được chú thích, trọng tâm cần bổ sung, lỗi thường gặp, bottlenecks và failure modes. Không biến quiz thành việc học thuộc nguyên văn `official-solution.md`.
 
 ## 5. Quiz Format
 
@@ -91,7 +93,7 @@ D. ...
 Yêu cầu:
 
 - Dùng tiếng Việt có dấu.
-- Ưu tiên câu hỏi đánh vào reasoning, tradeoff, bottleneck và failure handling.
+- Ưu tiên câu hỏi đánh vào thuật ngữ, reasoning, bottleneck và failure handling.
 - Mỗi câu trắc nghiệm có 4 đáp án, chỉ 1 đáp án đúng.
 - Giải thích vì sao đáp án đúng và vì sao distractor dễ gây nhầm nếu cần.
 - Nếu scope nhỏ, tạo 5-10 flashcards và 5-10 câu trắc nghiệm.

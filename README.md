@@ -7,7 +7,7 @@ Mục tiêu không phải là để AI giải thay. Mục tiêu là rèn tư duy
 ## Mục Tiêu
 
 - Lưu lại lời giải system design do người học tự làm.
-- Chấm bài theo góc nhìn phỏng vấn backend/system design.
+- Chấm bài theo góc nhìn phỏng vấn system design, thiên về database và hệ thống.
 - Chỉ ra điểm đúng, điểm thiếu, hiểu nhầm và rủi ro trong thiết kế.
 - Rèn thói quen phản biện assumptions, bottlenecks, tradeoffs và failure cases.
 - Tạo nhật ký học tập theo thư mục `day1/`, `day2/`, `day3/`, v.v.
@@ -21,9 +21,9 @@ Mục tiêu không phải là để AI giải thay. Mục tiêu là rèn tư duy
 4. AI đọc bài và xác nhận lại cách hiểu đề.
 5. AI chấm điểm theo thang `/10` và append kết quả vào chính `my-solution.md`.
 6. AI chỉ ra điểm mạnh, điểm yếu, phần thiếu và phần sai.
-7. AI phản biện assumptions, data flow, bottlenecks và tradeoffs.
-8. AI đề xuất hướng thiết kế tốt hơn, ưu tiên đơn giản và đúng bản chất.
-9. AI chốt những vấn đề cần ôn ngay trong file bài làm.
+7. AI chỉ ra phần thiếu về database, dữ liệu, luồng hệ thống, bottlenecks và failure handling.
+8. AI nêu trọng tâm cần bổ sung, ưu tiên đơn giản và đúng bản chất.
+9. AI chốt bài học rút ra và chú thích thuật ngữ tiếng Anh ngay trong file bài làm.
 10. Người học đọc `official-solution.md` để tham khảo lời giải mẫu chuẩn hơn.
 11. Khi cần ôn lại, dùng quiz theo bài, theo ngày hoặc toàn khoá học.
 
@@ -50,6 +50,8 @@ Workflow ảnh chỉ là phụ trợ. Trọng tâm repo vẫn là tự làm rồ
 ├── AGENTS.md
 ├── .agents/
 │   └── skills/
+│       ├── sd-new-problem/
+│       │   └── SKILL.md
 │       ├── sd-grade/
 │       │   └── SKILL.md
 │       └── sd-quiz/
@@ -63,8 +65,12 @@ Workflow ảnh chỉ là phụ trợ. Trọng tâm repo vẫn là tự làm rồ
 │       ├── question.md
 │       └── official-solution.md
 ├── day2/
-│   └── scheduling-assignment/
+│   ├── scheduling-assignment/
+│   │   ├── question.md
+│   │   └── official-solution.md
+│   └── user-request-log-system-design/
 │       ├── question.md
+│       ├── my-solution.md
 │       └── official-solution.md
 └── dayN/
     └── problem-name/
@@ -89,55 +95,52 @@ day4/video-upload-system-design/
 
 ## Format Gợi Ý Cho Một Bài
 
-Mỗi thư mục bài có các file sau. `my-solution.md` có thể chưa tồn tại nếu bài đó chỉ mới có đề và lời giải mẫu.
+Mỗi thư mục bài thường có đủ 3 file. Khi dùng `$sd-new-problem`, skill sẽ tự động tạo cả `question.md`, `my-solution.md` trống và `official-solution.md` dạng system guide gọn.
 
 ### `question.md`
 
 ```markdown
 # Problem Name
 
-## Đề
+Nội dung đề bài...
 
-## Vấn Đề Cần Nhận Ra
-
-- ...
+## Chú thích thuật ngữ
 ```
 
-`Vấn Đề Cần Nhận Ra` không phải đáp án. Đây là gợi ý pattern từ đề: scale, bottleneck, consistency, failure mode, abuse/security hoặc tradeoff chính.
+Khi tạo đề mới, mặc định không thêm heading `## Đề` hoặc gợi ý như `Vấn Đề Cần Nhận Ra`. Chỉ thêm `## Chú thích thuật ngữ` nếu đề có thuật ngữ tiếng Anh cần dịch; phần chú thích chỉ dịch nghĩa, không gợi ý lời giải.
 
 ### `my-solution.md`
 
 ```markdown
-# Lời Giải Của Tôi
-
-## Assumptions
-
-## Kiến Trúc Đề Xuất
-
-## Bottlenecks / Tradeoffs
-
-## Câu Hỏi Còn Lăn Tăn
 ```
 
-Đây là bài làm thật hoặc bài tham khảo của người học. Khi chạy `$sd-grade`, phần chấm/chữa và `Những Vấn Đề Tôi Cần Ôn` sẽ được append vào chính file này.
+File này để trống khi tạo đề mới. Người học tự viết lời giải vào đây. Khi chạy `$sd-grade`, phần chấm/chữa, trọng tâm cần bổ sung và chú thích thuật ngữ sẽ được append vào chính file này.
 
 Nếu bạn pull repo về để tự luyện, hãy viết đè `my-solution.md` trong máy/fork của bạn rồi chạy command chấm. Không gửi bài làm cá nhân của bạn lên upstream trừ khi bạn cố ý muốn chia sẻ.
 
 ### `official-solution.md`
 
-File này là lời giải mẫu chuẩn hơn để tham khảo sau khi đã tự làm và chấm bài.
+File này là lời giải mẫu dạng system guide gọn để tham khảo sau khi đã tự làm và chấm bài.
 
 ```markdown
 # Lời Giải Mẫu
 
 ## Cách Hiểu Đề
 
-## Thiết Kế Ngắn Gọn
+## Mục Tiêu Hệ Thống
 
-## Tradeoffs
+## Thiết Kế Hệ Thống
 
-## Câu Trả Lời Phỏng Vấn 3-5 Phút
+## Dữ Liệu Và Lưu Trữ
+
+## Luồng Chính
+
+## Bottlenecks Và Failure Handling
+
+## Chú Thích Thuật Ngữ
 ```
+
+Không dùng các section cũ về endpoint, schema chi tiết, checklist yêu cầu hoặc câu trả lời phỏng vấn nói miệng trong `official-solution.md`.
 
 ## Format Chấm Bài Chuẩn
 
@@ -152,21 +155,21 @@ Khi chữa một bài, AI nên trả lời theo cấu trúc:
 
 ## Điểm Thiếu Hoặc Sai
 
-## Phản Biện Thiết Kế
-
-## Gợi Ý Nâng Cấp
-
-## Lời Giải Mẫu Ngắn Gọn
+## Trọng Tâm Cần Bổ Sung
 
 ## Bài Học Rút Ra
+
+## Chú Thích Thuật Ngữ
 ```
 
 Chấm nghiêm nhưng phải giúp người học biết sửa gì ngay.
+Không thêm lời giải mẫu trong phần chấm. Lời giải mẫu nằm ở `official-solution.md`.
 
 ## AI Agent Skills
 
-Repo có 2 skill trong `.agents/skills/`:
+Repo có 3 skill trong `.agents/skills/`:
 
+- `$sd-new-problem`: tạo thư mục bài system design mới với đủ `question.md`, `my-solution.md` trống và `official-solution.md` dạng system guide gọn.
 - `$sd-grade`: chấm một bài và append kết quả vào `my-solution.md` hoặc file answer được chỉ định.
 - `$sd-quiz`: tạo flashcard và trắc nghiệm để ôn theo bài, theo ngày hoặc toàn khoá học.
 
@@ -175,6 +178,7 @@ Codex sẽ tự scan repo-scoped skills khi mở repo. Nếu skill mới chưa x
 Ví dụ dùng command:
 
 ```text
+$sd-new-problem DAY=day2 TITLE="Request Log System Design" PROMPT="Lưu lại request log của người dùng nên như thế nào để tiện tra cứu và debug"
 $sd-grade TARGET=day1/video-upload
 $sd-grade TARGET=day1/video-upload ANSWER=my-solution.md
 $sd-quiz TARGET=day1/video-upload
@@ -182,7 +186,7 @@ $sd-quiz DAY=day1
 $sd-quiz SCOPE=course OUTPUT=quizzes/course-quiz.md
 ```
 
-Nếu `$sd-grade` thấy file bài làm đã có phần chấm/chữa, skill phải hỏi lại trước khi append hoặc thay thế. Nếu `$sd-quiz` chưa đủ dữ kiện về phạm vi hoặc nơi lưu quiz, skill phải hỏi lại trước khi viết file.
+Nếu `$sd-new-problem` thiếu dữ kiện hoặc target suy ra chưa chắc, skill phải hỏi lại trước khi viết file. Nếu `$sd-grade` thấy file bài làm đã có phần chấm/chữa, skill phải hỏi lại trước khi append hoặc thay thế. Nếu `$sd-quiz` chưa đủ dữ kiện về phạm vi hoặc nơi lưu quiz, skill phải hỏi lại trước khi viết file.
 
 ## Rubric Chấm Bài
 
@@ -192,21 +196,21 @@ Một lời giải system design tốt cần được đánh giá trên các nh�
 - Tách functional requirements, non-functional requirements và optional features.
 - Assumptions đủ cụ thể: scale, traffic, latency, availability, consistency, data size.
 - Capacity estimate có dẫn đến quyết định kiến trúc.
-- API và data model phục vụ đúng query pattern.
-- High-level architecture có lý do cho từng component.
+- Database, storage, indexing và consistency có phục vụ đúng query/access pattern không.
+- High-level system design có lý do cho từng component.
 - Core flows rõ happy path và edge cases quan trọng.
 - Bottlenecks và tradeoffs thực tế.
 - Failure handling có timeout, retry, backpressure, idempotency hoặc fallback khi phù hợp.
 - Security/abuse prevention có auth, rate limit, quota, privacy khi cần.
-- Final interview answer ngắn, mạch lạc, nói được trong 3-5 phút.
+- Cách trình bày phỏng vấn ngắn, mạch lạc và tập trung vào hệ thống/database hơn chi tiết code.
 
 ## Cách Dùng AI Hiệu Quả
 
 Prompt tốt khi đã tự làm bài:
 
 ```text
-Tôi mới làm xong bài này. Hãy chấm nghiêm theo góc nhìn phỏng vấn senior backend/system design.
-Chỉ ra điểm đúng, điểm thiếu, hiểu nhầm, ưu nhược, phản biện và đề xuất lời giải tốt hơn.
+Tôi mới làm xong bài này. Hãy chấm nghiêm theo góc nhìn phỏng vấn senior system design, thiên về database và hệ thống.
+Chỉ ra điểm đúng, điểm thiếu, hiểu nhầm, trọng tâm cần bổ sung và chú thích thuật ngữ tiếng Anh.
 ```
 
 Prompt nên tránh:
@@ -245,6 +249,6 @@ Sau Day 14, có thể lặp lại chủ đề cũ với constraints khó hơn: t
 - Không sửa `CLAUDE.md` nếu có, trừ khi người dùng yêu cầu rõ.
 - Không sửa `official-solution.md` nếu nhiệm vụ chỉ yêu cầu chấm/chữa.
 - Khi chấm bài, append vào file bài làm, mặc định là `my-solution.md`.
-- Không dùng `keywords.md` riêng. Keyword/pattern từ đề nằm trong `question.md`; vấn đề cần ôn sau chấm nằm trong file bài làm.
+- Không dùng `keywords.md` riêng. Thuật ngữ tiếng Anh nằm trong `question.md` hoặc phần `Chú Thích Thuật Ngữ`; `$sd-quiz` dùng các phần này để tạo flashcard/trắc nghiệm.
 - Không commit git nếu người dùng chưa yêu cầu rõ.
-- Ưu tiên feedback có reasoning, tradeoff và hành động sửa cụ thể hơn là liệt kê công nghệ.
+- Ưu tiên feedback có reasoning và hành động sửa cụ thể hơn là liệt kê công nghệ.

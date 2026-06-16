@@ -2,104 +2,61 @@
 
 ## Cách Hiểu Đề
 
-URL shortener có hai flow chính:
+URL shortener có hai luồng chính: tạo URL ngắn từ URL dài và chuyển hướng từ URL ngắn về URL gốc.
 
-- Tạo short link từ URL dài.
-- Redirect từ short code về URL gốc.
+Luồng redirect thường có lưu lượng lớn hơn rất nhiều so với luồng tạo link, nên trọng tâm là tra cứu nhanh, sẵn sàng cao và không để database chính bị quá tải bởi các request đọc lặp lại.
 
-Redirect thường là path quan trọng nhất vì traffic đọc lớn, cần nhanh và sẵn sàng cao.
+## Mục Tiêu Hệ Thống
 
-## Requirements
+- Tạo URL ngắn ổn định và không trùng.
+- Redirect nhanh với độ trễ thấp.
+- Chịu được lượng đọc lớn, đặc biệt với link hot.
+- Hỗ trợ trạng thái link như active, expired hoặc disabled.
+- Có kiểm soát abuse ở mức cơ bản như spam, phishing hoặc tạo link quá nhiều.
 
-Functional:
+## Thiết Kế Hệ Thống
 
-- Tạo short URL.
-- Redirect short URL về original URL.
-- Optional: custom alias, expiration, analytics, abuse report.
+Hệ thống nên tách create path và redirect path.
 
-Non-functional:
+Create path ít traffic hơn, tập trung vào validate URL, tạo short code và ghi mapping bền vững. Redirect path là đường nóng, cần cache phía trước database để trả kết quả nhanh.
 
-- Redirect latency thấp, ví dụ p95 dưới 50-100ms ở region gần.
-- High availability cho redirect.
-- Scale đọc lớn hơn ghi.
-- Không collision short code.
-- Chống spam và link độc hại ở mức cơ bản.
+Short code có thể sinh từ một ID duy nhất rồi encode bằng Base62. Cách này dễ kiểm soát collision hơn so với hash thuần, vì hệ thống kiểm soát nguồn sinh ID.
 
-## API
+## Dữ Liệu Và Lưu Trữ
 
-```text
-POST /urls
-Body: { "longUrl": "...", "expiresAt": optional }
-Response: { "shortUrl": "https://sho.rt/abc123" }
+Dữ liệu cốt lõi là mapping từ short code sang URL gốc, kèm trạng thái, thời điểm tạo, thời điểm hết hạn và thông tin owner nếu có.
 
-GET /{code}
-Response: 301/302 Location: longUrl
-```
+Access pattern chính là tra cứu theo short code. Vì vậy storage, cache và partitioning nên tối ưu cho lookup `code -> original URL`. Analytics hoặc click event không nên ghi đồng bộ trên redirect path; nên đẩy sang luồng log/event riêng.
 
-## Data Model
+## Luồng Chính
 
-```text
-ShortUrl {
-  code: string
-  longUrl: string
-  userId: string optional
-  createdAt: timestamp
-  expiresAt: timestamp optional
-  status: active | disabled
-}
-```
+1. Người dùng gửi URL dài.
+2. Hệ thống validate URL, kiểm tra abuse/quota nếu cần.
+3. Hệ thống sinh short code duy nhất và lưu mapping.
+4. Khi người dùng truy cập short code, hệ thống kiểm tra cache.
+5. Nếu cache hit, redirect ngay.
+6. Nếu cache miss, hệ thống đọc storage chính, kiểm tra trạng thái/hết hạn, set cache rồi redirect.
+7. Sự kiện click được ghi bất đồng bộ nếu cần analytics.
 
-Primary lookup là `code -> longUrl`, nên partition/shard theo `code`.
+## Bottlenecks Và Failure Handling
 
-## Generate Short Code
+- Redirect path dễ thành bottleneck; cache giúp giảm tải database và giảm latency.
+- Link hot có thể tạo hot key; có thể dùng cache phân tán và local cache ngắn hạn.
+- Cache down cần fallback về database nhưng phải có rate limit/circuit breaker để tránh đập vỡ database.
+- Database read fail có thể trả lỗi rõ ràng hoặc fallback cache stale nếu policy cho phép.
+- Short code collision phải được xử lý bằng nguồn ID duy nhất hoặc retry khi phát hiện trùng.
+- Link spam/phishing cần rate limit, blocklist và trạng thái disabled.
 
-Một cách đơn giản và chắc chắn:
+## Chú Thích Thuật Ngữ
 
-1. Sinh unique numeric ID bằng ID generator phân tán hoặc database sequence theo shard.
-2. Encode ID bằng Base62 để ra short code.
-3. Lưu mapping `code -> longUrl`.
-
-Hash URL cũng được nhưng phải xử lý collision. ID + Base62 dễ giải thích hơn trong phỏng vấn.
-
-## Architecture
-
-```text
-Client -> Load Balancer -> API Servers -> Cache -> Database
-                                      -> ID Generator
-```
-
-Redirect flow:
-
-1. Request `GET /{code}` vào API edge/app.
-2. Check Redis/cache theo `code`.
-3. Cache hit: trả redirect ngay.
-4. Cache miss: đọc DB, validate status/expiration, set cache, trả redirect.
-
-Create flow:
-
-1. Validate URL, auth/rate limit nếu có user.
-2. Generate ID/code.
-3. Lưu DB.
-4. Trả short URL.
-
-## Scale Và Bottlenecks
-
-- Read-heavy nên cache rất quan trọng.
-- Hot link có thể tạo hot key; cache cluster và local cache ngắn hạn có thể giúp giảm load.
-- Database shard theo `code` để scale storage/throughput.
-- Multi-region có thể dùng replication cho read path; create path cần chọn consistency rõ hơn.
-- Analytics không nên ghi đồng bộ trên redirect path; đẩy event vào queue/log stream.
-
-## Failure Handling Và Abuse
-
-- Nếu cache down, fallback DB nhưng có circuit breaker/rate limit để tránh DB bị đập vỡ.
-- Nếu DB read fail, trả lỗi rõ hoặc fallback cache stale có giới hạn nếu chấp nhận.
-- Rate limit tạo link để chống spam.
-- Validate scheme/domain, blocklist malware/phishing nếu scope yêu cầu.
-- Expired/disabled link trả 404/410.
-
-## Câu Trả Lời Phỏng Vấn 3-5 Phút
-
-Tôi sẽ tách hệ thống thành create path và redirect path. Create path validate URL, generate unique ID, encode Base62 thành short code rồi lưu mapping vào database. Redirect path là read-heavy nên request vào app sẽ check cache trước; cache hit thì trả 301/302 ngay, cache miss thì đọc DB theo code, validate expiration/status, set cache rồi redirect.
-
-Database có thể shard theo short code vì query chính là `code -> longUrl`. Với traffic lớn, Redis/cache cluster giảm tải DB, còn hot link có thể dùng local cache ngắn hạn. Analytics không ghi đồng bộ trong redirect path mà gửi event vào queue/log stream. Tôi cũng thêm rate limit, spam/malware checks, expiration, disabled status và monitoring cho cache hit ratio, redirect latency, DB errors.
+- `URL`: địa chỉ tài nguyên trên web.
+- `URL shortener`: hệ thống rút gọn URL.
+- `redirect`: chuyển hướng truy cập.
+- `short code`: mã ngắn đại diện cho URL dài.
+- `cache`: lớp lưu tạm dữ liệu để đọc nhanh.
+- `cache hit`: đọc thấy dữ liệu trong cache.
+- `cache miss`: không thấy dữ liệu trong cache.
+- `hot key`: key bị truy cập quá nhiều.
+- `partitioning`: chia dữ liệu thành nhiều phần để scale.
+- `Base62`: cách mã hóa dùng chữ hoa, chữ thường và số.
+- `circuit breaker`: cơ chế ngắt tạm để bảo vệ hệ thống phía sau.

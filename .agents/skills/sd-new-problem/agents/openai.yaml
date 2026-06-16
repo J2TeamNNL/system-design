@@ -1,0 +1,4 @@
+interface:
+  display_name: "SD New Problem"
+  short_description: "Tạo bài system design mới"
+  default_prompt: "Use $sd-new-problem để tạo một bài system design mới trong repo hiện tại."

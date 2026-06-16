@@ -1,17 +1,16 @@
 # Video Upload System Design
 
-## Đề
+Bạn đang xây dựng hệ thống cho phép người dùng tải video lên và xem lại video đó.
 
-Nếu user upload 1 video nặng 10GB vào hệ thống, BE của bạn xử lý sao để không bị sập server?
+Một người dùng tải lên một video MP4 có dung lượng khoảng 10GB. Hãy thiết kế hệ thống để quá trình tải lên không làm backend quá tải hoặc sập.
 
-Sau đó 1000 user cùng mở video đó. BE của bạn xử lý sao để không bị sập server?
+Sau khi video đã có trong hệ thống, có 1000 người dùng cùng mở và xem video gần như cùng lúc. Hãy thiết kế hệ thống để phục vụ lượt xem này ổn định.
 
-Nếu chỉ upload 1 file hình để làm avatar thì công việc khá nhẹ. Nếu nâng độ khó lên đó là 1 file video (mp4) khá nặng thì sao. Quả thật lúc này là 1 bài toán căng não đối với một lập trình viên. Theo bạn, đâu là cách xử lý nhanh và hiệu quả nhất?
+Bạn cần nêu rõ cách hệ thống xử lý tải lên file lớn, cách phục vụ nhiều người xem cùng lúc, cách đảm bảo hệ thống vẫn hoạt động khi có lỗi hoặc lưu lượng tăng đột biến.
 
-## Vấn Đề Cần Nhận Ra
+## Chú thích thuật ngữ
 
-- Backend không nên nằm trên data path của file lớn.
-- Upload file lớn cần direct upload, multipart upload, retry/resume và cleanup upload dang dở.
-- Video playback cho nhiều user cần CDN/origin storage, không dùng backend làm video server.
-- Streaming production thường cần HLS/DASH, adaptive bitrate và cache-control/versioning.
-- Cần nghĩ tới auth, quota, rate limit, malware scan, signed URL và quyền xem.
+- `backend`: phần hệ thống xử lý phía máy chủ.
+- `upload`: tải file từ máy người dùng lên hệ thống.
+- `MP4`: định dạng file video phổ biến.
+- `server`: máy chủ.

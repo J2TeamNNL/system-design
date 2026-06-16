@@ -2,102 +2,64 @@
 
 ## Cách Hiểu Đề
 
-Bài này không chỉ là lưu danh sách ca làm. Core problem là gán nhân sự vào ca theo nhiều constraints:
+Bài này không chỉ là lưu và hiển thị lịch làm. Core problem là phân công nhân sự vào ca sao cho lịch luôn đúng theo nhiều ràng buộc.
 
-- Nhân sự có kỹ năng phù hợp.
-- Không bị trùng lịch hoặc ngày nghỉ.
-- Không vượt giới hạn giờ làm.
-- Đáp ứng nhu cầu nhiều địa điểm.
-- Cho phép quản lý override khi thuật toán không tìm được lịch hoàn hảo.
+Hệ thống phải tránh trùng ca, thiếu kỹ năng, ngày nghỉ đã duyệt, vượt giới hạn giờ làm và ghi đè khi nhiều quản lý cùng thao tác. Correctness quan trọng hơn việc tạo lịch thật nhanh.
 
-## Requirements
+## Mục Tiêu Hệ Thống
 
-Functional:
+- Tạo và quản lý lịch theo ca, địa điểm và nhân sự.
+- Đảm bảo phân công không vi phạm ràng buộc quan trọng.
+- Phát hiện thiếu người hoặc xung đột trước khi công bố lịch.
+- Cho phép một số trường hợp cần phê duyệt hoặc override có lý do.
+- Ghi lại lịch sử thay đổi để truy vết trách nhiệm.
+- Tránh ghi đè khi nhiều quản lý cùng sửa lịch.
 
-- Quản lý nhân sự, kỹ năng, địa điểm, ca làm.
-- Tạo lịch và phân công nhân sự.
-- Kiểm tra conflict trước khi lưu assignment.
-- Hỗ trợ manual override có lý do.
-- Gửi thông báo khi lịch thay đổi.
-- Lưu audit log.
+## Thiết Kế Hệ Thống
 
-Non-functional:
+Thiết kế nên xoay quanh lịch nháp và lịch đã công bố. Quản lý có thể chỉnh lịch ở trạng thái nháp; chỉ lịch đã công bố mới là lịch chính thức cho nhân viên.
 
-- Correctness quan trọng hơn latency tuyệt đối khi tạo lịch.
-- Conflict detection phải nhất quán.
-- Hỗ trợ concurrent edits của nhiều manager.
-- Có thể scale theo số shift/employee/location.
+Một thành phần kiểm tra xung đột cần chạy trước khi lưu hoặc công bố lịch. Các ràng buộc cứng như trùng ca, thiếu kỹ năng bắt buộc hoặc ngày nghỉ đã duyệt nên bị chặn. Các ràng buộc mềm như vượt giờ hoặc điều phối khác địa điểm có thể yêu cầu phê duyệt.
 
-## Data Model
+## Dữ Liệu Và Lưu Trữ
 
-```text
-Employee(id, name, status)
-Skill(id, name)
-EmployeeSkill(employeeId, skillId, level)
-Location(id, name)
-Shift(id, locationId, startTime, endTime, requiredSkills, requiredHeadcount)
-Availability(employeeId, timeRange, status)
-TimeOff(employeeId, startTime, endTime, status)
-Assignment(id, shiftId, employeeId, status, overrideReason)
-AuditLog(id, actorId, entityType, entityId, action, before, after, createdAt)
-```
+Hệ thống cần lưu các nhóm dữ liệu chính: nhân sự, kỹ năng, địa điểm, ca làm, lịch rảnh/bận, ngày nghỉ, phân công, trạng thái lịch và audit log.
 
-Query quan trọng:
+Lịch nên có version hoặc cơ chế tương đương để phát hiện chỉnh sửa đồng thời. Khi một quản lý công bố lịch dựa trên phiên bản cũ, hệ thống phải báo xung đột thay vì âm thầm ghi đè.
 
-- Lấy candidate employees cho một shift.
-- Lấy assignments/time off của employee trong time range.
-- Lấy staffing coverage của một shift/location/day.
+Audit log cần lưu ai thay đổi, thay đổi gì, thời điểm nào và lý do nếu có override/phê duyệt.
 
-## Architecture
+## Luồng Chính
 
-```text
-Client -> API Service -> Scheduling Service -> Database
-                         Conflict Service
-                         Notification Queue -> Worker
-                         Audit Log
-```
+1. Quản lý tạo hoặc import lịch ca làm cho một khoảng thời gian.
+2. Hệ thống gợi ý nhân sự phù hợp dựa trên kỹ năng, lịch rảnh/bận, địa điểm và giới hạn giờ.
+3. Quản lý chỉnh phân công trong lịch nháp.
+4. Hệ thống kiểm tra xung đột trước khi lưu hoặc công bố.
+5. Nếu thiếu người hoặc vượt rule mềm, hệ thống đưa vào luồng phê duyệt.
+6. Khi lịch được công bố, hệ thống ghi version mới, audit log và thông báo cho nhân viên.
+7. Nếu có đổi ca hoặc báo nghỉ sau đó, lịch quay lại quy trình kiểm tra/phê duyệt phù hợp.
 
-API service xử lý auth và request. Scheduling service tạo assignment tự động hoặc validate manual assignment. Conflict service gom rules để tránh logic rải rác. Notification worker gửi thông báo async sau khi lịch được commit.
+## Bottlenecks Và Failure Handling
 
-## Scheduling Flow
+- Scheduling nhiều ràng buộc có thể phức tạp; phiên bản đầu nên dùng rule đơn giản, dễ debug.
+- Chỉnh sửa đồng thời dễ gây ghi đè; cần version/locking và thông báo conflict rõ ràng.
+- Thiếu nhân sự ở một địa điểm cần cơ chế leo thang cho quản lý tổng.
+- Thông báo cho nhân viên nên bất đồng bộ; lỗi gửi thông báo không được làm mất dữ liệu lịch đã commit.
+- Override thiếu kiểm soát sẽ làm lịch sai; cần quyền, lý do và audit log.
+- Round robin chỉ hỗ trợ fairness, không thay thế kiểm tra xung đột.
 
-1. Manager tạo hoặc import shifts.
-2. Scheduling service lấy danh sách candidate theo location, skill, availability.
-3. Filter candidate bị time off, trùng ca, vượt giờ, không đủ nghỉ giữa ca.
-4. Rank candidate theo rule đơn giản trước: matching skill, số giờ đã làm, fairness, preference.
-5. Tạo assignments nháp.
-6. Validate toàn bộ conflicts trước khi publish.
-7. Khi publish, ghi assignment, audit log và enqueue notification.
+## Chú Thích Thuật Ngữ
 
-## Conflict Handling
-
-Các conflict nên được biểu diễn rõ:
-
-- `skill_missing`
-- `overlapping_shift`
-- `time_off_conflict`
-- `max_hours_exceeded`
-- `minimum_rest_violation`
-- `understaffed_shift`
-
-Manual override chỉ nên cho phép với một số conflict, ví dụ understaffed hoặc preference mismatch. Không nên override các conflict hard như nhân sự đang nghỉ đã được approve, trừ khi policy cho phép và có audit.
-
-## Concurrency
-
-- Dùng transaction khi ghi assignment.
-- Dùng optimistic locking/version trên shift schedule để tránh hai manager publish đè nhau.
-- Tạo unique constraint để tránh cùng employee bị assign vào hai shift overlapping nếu database hỗ trợ bằng exclusion constraint hoặc kiểm tra trong transaction.
-- Idempotency key cho thao tác publish/retry.
-
-## Tradeoffs
-
-- Greedy scheduling đơn giản, dễ debug, phù hợp phiên bản đầu nhưng không tối ưu toàn cục.
-- Solver/optimization engine tốt hơn cho nhiều constraints phức tạp nhưng khó giải thích và vận hành hơn.
-- Notification async giảm latency publish nhưng cần retry và trạng thái delivery.
-- Audit log tăng storage nhưng rất quan trọng vì lịch làm ảnh hưởng con người và payroll.
-
-## Câu Trả Lời Phỏng Vấn 3-5 Phút
-
-Tôi sẽ model hệ thống quanh shift, employee, skill, availability, time off và assignment. Core flow là khi tạo lịch, scheduling service tìm candidate đủ kỹ năng, không nghỉ, không trùng ca, không vượt giờ, rồi rank theo fairness/preference để gán vào shift. Trước khi publish, conflict service validate các rule như overlapping shift, missing skill, max hours, minimum rest và understaffed shift.
-
-Tôi sẽ cho phép manual override nhưng bắt buộc ghi reason và audit log. Khi publish thành công, hệ thống ghi assignment trong transaction, tăng version schedule để tránh concurrent edits, rồi enqueue notification async cho nhân sự. Với v1, tôi chọn greedy/rule-based scheduling để dễ debug; nếu constraints phức tạp hơn, có thể thay scheduling engine bằng optimizer nhưng vẫn giữ API và conflict model ổn định.
+- `scheduling`: xếp lịch.
+- `assignment`: phân công.
+- `shift`: ca làm.
+- `availability`: lịch rảnh/bận.
+- `time off`: ngày nghỉ hoặc thời gian nghỉ đã đăng ký.
+- `conflict`: xung đột lịch.
+- `correctness`: tính đúng của hệ thống.
+- `hard constraint`: ràng buộc bắt buộc, không được vi phạm.
+- `soft constraint`: ràng buộc có thể cảnh báo hoặc cần phê duyệt.
+- `override`: cho phép vượt qua một cảnh báo theo quyền hạn.
+- `audit log`: nhật ký thay đổi để truy vết.
+- `version`: phiên bản dữ liệu dùng để phát hiện ghi đè.
+- `locking`: cơ chế khóa hoặc kiểm soát truy cập đồng thời.
